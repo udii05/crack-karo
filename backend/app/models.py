@@ -133,24 +133,6 @@ class Skill(Base):
     last_assessed_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
-class ProviderKey(Base):
-    __tablename__ = "provider_keys"
-    __table_args__ = (
-        UniqueConstraint("user_id", "provider", name="uq_provider_key"),
-    )
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
-    provider: Mapped[str] = mapped_column(String(30), index=True)
-    encrypted_key: Mapped[str] = mapped_column(Text)
-    key_hint: Mapped[str] = mapped_column(String(20), default="")
-    model: Mapped[str] = mapped_column(String(80), default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime, server_default=func.now(), onupdate=func.now()
-    )
-
-
 class Streak(Base):
     __tablename__ = "streaks"
 

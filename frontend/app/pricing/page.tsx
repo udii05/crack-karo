@@ -3,29 +3,29 @@ import InfoPage from "@/components/landing/InfoPage";
 
 export const metadata: Metadata = {
   title: "Pricing | Crack Karo",
-  description: "Start practising free with your own AI provider key.",
+  description: "Create a free Crack Karo workspace and start practising.",
 };
 
 export default function PricingPage() {
   return (
     <InfoPage
       eyebrow="Product"
-      title="Start free. Stay in control."
-      description="Crack Karo does not charge a subscription today. Create a workspace, connect your own AI provider key, and start practising."
+      title="Start free."
+      description="Crack Karo does not charge a subscription today. Create a workspace and start practising with the platform's AI integration."
     >
       <p>
-        You only pay your AI provider for the model usage you generate. Crack Karo
-        does not add a platform fee or resell API usage.
+        AI usage is provided through the workspace's server-side Gemini
+        configuration. You do not need to connect a personal API key.
       </p>
       <h2 className="pt-4 text-base font-bold text-ink-900">What you need</h2>
       <ul className="list-disc space-y-2 pl-5">
         <li>A free Crack Karo account</li>
-        <li>A Google Gemini or OpenAI API key</li>
         <li>A quiet space to practise out loud</li>
+        <li>A role or interview type to prepare for</li>
       </ul>
       <p>
-        No credit card is required to create an account. Your provider may require
-        billing details before it will process API requests.
+        No credit card is required to create an account. Pricing and usage limits
+        may change as the product moves toward general availability.
       </p>
     </InfoPage>
   );

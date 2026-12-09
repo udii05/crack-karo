@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <img src="frontend/public/crack-karo-logo.svg" alt="Crack Karo" width="300" />
 </p>
 
@@ -8,14 +8,14 @@
 
 Crack Karo is a full-stack practice platform built around voice-first mock interviews. It generates interview questions, transcribes spoken answers, scores them across multiple dimensions, tracks readiness over time, and turns the results into a personalised practice plan.
 
-The platform is designed around a **bring-your-own-key (BYOK)** model: users connect their own Gemini or OpenAI key, so the application can stay free while inference costs remain under the user's control.
+AI features run through a **server-managed Gemini key**. Users do not need to connect or manage an AI provider key in the app.
 
 [![CI](https://github.com/udii05/crack-karo/actions/workflows/ci.yml/badge.svg)](https://github.com/udii05/crack-karo/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-15.1-000000?logo=nextdotjs)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-ready-4169E1?logo=postgresql)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker)
-![BYOK](https://img.shields.io/badge/AI-BYOK-3978e8)
+![Gemini](https://img.shields.io/badge/AI-Gemini-3978e8)
 
 ---
 
@@ -27,7 +27,7 @@ The platform is designed around a **bring-your-own-key (BYOK)** model: users con
 - [Tech stack](#tech-stack)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
-- [BYOK and key security](#byok-and-key-security)
+- [AI provider configuration](#ai-provider-configuration)
 - [Database and migrations](#database-and-migrations)
 - [API overview](#api-overview)
 - [Project structure](#project-structure)
@@ -143,7 +143,7 @@ flowchart LR
     API["Oracle VM + Docker<br/>FastAPI<br/>REST, cookies, CSRF"]
     DB[("PostgreSQL<br/>Neon / Supabase")]
     Redis[("Redis<br/>shared rate limits")]
-    Providers["BYOK provider gateway<br/>per-user encrypted keys"]
+    Providers["Server-managed Gemini<br/>platform AI credential"]
     Gemini["Google Gemini"]
     OpenAI["OpenAI"]
     Observability["Sentry + structured logs"]
@@ -171,19 +171,19 @@ sequenceDiagram
     participant U as User
     participant F as Next.js
     participant A as FastAPI
-    participant P as BYOK provider
+    participant P as Gemini
     participant D as PostgreSQL
 
     U->>F: Start a mock interview
     F->>A: POST /api/interviews (httpOnly cookie + CSRF)
-    A->>P: Generate questions with user's key
+    A->>P: Generate questions with server-side key
     P-->>A: Questions
     A->>D: Save interview and sessions
     A-->>F: Interview detail
     F-->>U: Speak question with browser TTS
     U->>F: Spoken answer
     F->>A: POST /api/interviews/{id}/answer
-    A->>P: Score answer with user's key
+    A->>P: Score answer with server-side key
     P-->>A: Score and feedback
     A->>D: Save answer and evaluation
     A-->>F: Updated interview
@@ -200,7 +200,7 @@ sequenceDiagram
 | Backend | FastAPI, SQLAlchemy 2, Pydantic 2, PyJWT |
 | Database | SQLite for local development, PostgreSQL for production |
 | Migrations | Alembic |
-| AI providers | Google Gemini and OpenAI via a provider gateway |
+| AI provider | Google Gemini via a server-managed provider gateway |
 | Voice | Browser Web Speech API (Chrome / Edge) |
 | Caching and limits | Redis (optional locally, recommended in production) |
 | Deployment | Docker, Docker Compose, Caddy, Oracle Always Free, Neon/Supabase |
@@ -240,7 +240,7 @@ Edit `backend/.env` and set at minimum:
 
 ```env
 SECRET_KEY=<long-random-string>
-KEY_ENCRYPTION_KEY=<long-random-string>
+GEMINI_API_KEY=<your-gemini-api-key>
 ADMIN_EMAILS=your-admin-email@example.com
 ```
 
@@ -270,16 +270,11 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-### 4. Connect an AI provider
+### 4. Configure AI
 
-1. Sign in and open **Settings**.
-2. Find **LLM Providers**.
-3. Connect Google Gemini or OpenAI with your own API key.
-4. Select the default model and save.
+Set `GEMINI_API_KEY` in `backend/.env`. The AI features use that server-side key for question generation, scoring, coaching, resume analysis, and job analysis.
 
-Keys are verified before saving. The platform does not simulate a successful connection.
-
-If no user key is connected, the platform fallback key in `backend/.env` is used for development and demo access. For production, rely on BYOK.
+Users do not connect or manage provider keys in the app, and the browser never receives the AI credential. If no key is configured, the backend falls back to a deterministic mock provider for local development.
 
 ---
 
@@ -290,7 +285,6 @@ All backend settings live in `backend/.env` and are documented in `backend/.env.
 | Variable | Default | Description |
 |---|---|---|
 | `SECRET_KEY` | development placeholder | Signs auth tokens. Use a long random value in production. |
-| `KEY_ENCRYPTION_KEY` | derived from `SECRET_KEY` if empty | Encrypts saved BYOK keys. Set a dedicated value and back it up. |
 | `DATABASE_URL` | `sqlite:///./data/copilot.db` | Use a PostgreSQL URL in production. |
 | `ENVIRONMENT` | `development` | Set to `production` on the server. |
 | `COOKIE_SECURE` | `false` | Set to `true` behind HTTPS. |
@@ -300,33 +294,26 @@ All backend settings live in `backend/.env` and are documented in `backend/.env.
 | `ADMIN_EMAILS` | project admin emails | Comma-separated admin allowlist. |
 | `REDIS_URL` | empty | Shared rate limiting across API instances. |
 | `SENTRY_DSN` | empty | Optional error monitoring. |
-| `GEMINI_API_KEY` | empty | Platform fallback Gemini key. |
+| `GEMINI_API_KEY` | empty | Server-managed Gemini key used for all AI features. |
 | `GEMINI_MODEL` | `gemini-3.5-flash` | Default Gemini model. |
-| `OPENAI_API_KEY` | empty | Platform fallback OpenAI key. |
+| `OPENAI_API_KEY` | empty | Optional server-managed OpenAI fallback. |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Default OpenAI model. |
 
-`backend/.env` is ignored by Git. Never commit provider keys, encryption keys, or database files.
+`backend/.env` is ignored by Git. Never commit AI keys or database files.
 
 ---
 
-## BYOK and key security
+## AI provider configuration
 
-Users bring their own Gemini or OpenAI key from **Settings → LLM Providers**.
+AI features are configured once by the workspace administrator:
 
-How it works:
+- Set `GEMINI_API_KEY` in `backend/.env`.
+- The backend uses the server-side key for interview generation, scoring, coaching, resume analysis, and job analysis.
+- Users do not enter or store AI provider keys in their accounts.
+- The browser never receives the AI credential.
+- Provider failures return a controlled `502` response.
 
-- The key is sent to the backend over HTTPS.
-- The backend verifies it with a real provider request.
-- The key is encrypted at rest with `KEY_ENCRYPTION_KEY`.
-- The browser receives only a masked hint such as `****abcd`.
-- The key is never logged, returned, or included in error output.
-- Removing a provider key does not delete interview history.
-- A user's key is used only for that user's sessions.
-- The platform fallback is used only when the user has no provider key.
-
-`KEY_ENCRYPTION_KEY` must remain stable. If it changes or is lost, saved BYOK keys cannot be decrypted and users must reconnect their keys. Accounts, interviews, and skills are unaffected.
-
-Use the same `KEY_ENCRYPTION_KEY` on every backend instance. Otherwise, one instance cannot decrypt keys saved by another.
+`GEMINI_MODEL` can be changed without touching application code. If no Gemini key is configured, the app falls back to the deterministic mock provider for local development.
 
 ---
 
@@ -355,7 +342,7 @@ cd backend
 
 For later deployments, run `alembic upgrade head` again before starting the new version. Do not run migrations from every API replica at the same time.
 
-Core tables include users, interviews, interview sessions, questions, question attempts, question progress, skills, provider keys, preparation goals, resumes, streaks, and copilot sessions.
+Core tables include users, interviews, interview sessions, questions, question attempts, question progress, skills, preparation goals, resumes, streaks, and copilot sessions.
 
 ---
 
@@ -389,10 +376,6 @@ All user data routes require authentication. Cookie-authenticated writes require
 | `GET` | `/api/skills/roles` | Generic role catalog |
 | `GET` | `/api/skills/assessment?role=...` | Role fit assessment |
 | `GET` | `/api/skills/recommendations?role=...` | LLM study recommendations |
-| `GET` | `/api/providers` | BYOK provider status |
-| `PUT` | `/api/providers/{provider}` | Connect or update a provider |
-| `POST` | `/api/providers/{provider}/test` | Test a key |
-| `DELETE` | `/api/providers/{provider}` | Remove a saved key |
 | `POST` | `/api/coach/chat` | Performance-grounded coach chat |
 | `GET` | `/api/admin/users` | Admin account directory |
 | `GET` | `/api/health` | Liveness |
@@ -404,33 +387,32 @@ All user data routes require authentication. Cookie-authenticated writes require
 
 ```text
 crack-karo/
-├── backend/
-│   ├── app/
-│   │   ├── ai/              # Gemini, OpenAI, mock providers
-│   │   ├── routers/         # Auth, interviews, questions, skills, providers, admin
-│   │   ├── services/        # Analytics and coach insights
-│   │   ├── byok.py          # Encrypted provider-key vault
-│   │   ├── models.py        # SQLAlchemy models
-│   │   ├── schemas.py       # Pydantic contracts
-│   │   └── main.py          # FastAPI application
-│   ├── alembic/             # Database migrations
-│   ├── tests/               # Auth, BYOK, and health tests
-│   ├── Dockerfile
-│   └── requirements.txt
-├── frontend/
-│   ├── app/                 # Next.js App Router pages
-│   ├── components/          # Dashboard, settings, and UI components
-│   ├── lib/                 # API client, auth, speech, preferences
-│   ├── Dockerfile
-│   └── package.json
-├── deploy/
-│   ├── docker-compose.yml
-│   ├── Caddyfile
-│   ├── backup.sh
-│   └── README.md
-├── docs/
-├── .github/workflows/ci.yml
-└── README.md
+|-- backend/
+|   |-- app/
+|   |   |-- ai/              # Gemini, OpenAI, mock providers
+|   |   |-- routers/         # Auth, interviews, questions, skills, admin
+|   |   |-- services/        # Analytics and coach insights
+|   |   |-- models.py        # SQLAlchemy models
+|   |   |-- schemas.py       # Pydantic contracts
+|   |   `-- main.py          # FastAPI application
+|   |-- alembic/             # Database migrations
+|   |-- tests/               # Auth and health tests
+|   |-- Dockerfile
+|   `-- requirements.txt
+|-- frontend/
+|   |-- app/                 # Next.js App Router pages
+|   |-- components/          # Dashboard, settings, and UI components
+|   |-- lib/                 # API client, auth, speech, preferences
+|   |-- Dockerfile
+|   `-- package.json
+|-- deploy/
+|   |-- docker-compose.yml
+|   |-- Caddyfile
+|   |-- backup.sh
+|   `-- README.md
+|-- docs/
+|-- .github/workflows/ci.yml
+`-- README.md
 ```
 
 ---
@@ -458,7 +440,7 @@ Deployment configuration:
 docker compose -f deploy/docker-compose.yml config --quiet
 ```
 
-The test suite covers cookie authentication, CSRF enforcement, Bearer-token compatibility, BYOK encryption, health, and readiness.
+The test suite covers cookie authentication, CSRF enforcement, Bearer-token compatibility, health, and readiness.
 
 ---
 
@@ -472,7 +454,7 @@ The recommended zero-cost starting point is:
 - **Cache:** Redis on the Oracle VM
 - **TLS / DNS:** Caddy with DuckDNS, or a custom domain; Cloudflare DNS-only if used
 - **Backups:** nightly `pg_dump` copied to R2 or S3
-- **AI inference:** user-provided Gemini or OpenAI key
+- **AI inference:** server-managed Gemini key
 
 See [`deploy/README.md`](deploy/README.md) for the full deployment and backup procedure.
 
@@ -483,7 +465,8 @@ Production checklist:
 - `COOKIE_SECURE=true`
 - `COOKIE_SAMESITE=lax`
 - `COOKIE_DOMAIN` empty for the shared origin
-- stable `SECRET_KEY` and `KEY_ENCRYPTION_KEY`
+- stable `SECRET_KEY`
+- `GEMINI_API_KEY` configured
 - `REDIS_URL` configured
 - `SENTRY_DSN` configured
 - migrations applied
@@ -492,7 +475,6 @@ Production checklist:
 - backups copied off the server
 - restore tested
 - Oracle security list restricted to 22, 80, and 443
-- no platform LLM key required for normal BYOK operation
 
 A single Always Free VM is not highly available. Treat it as an early-stage host and keep deployment reproducible so it can be replaced quickly.
 
@@ -504,8 +486,7 @@ A single Always Free VM is not highly available. Treat it as an early-stage host
 - Auth uses httpOnly, Secure, SameSite cookies in production.
 - CSRF protection is enforced for cookie-authenticated writes.
 - Rate limits protect auth and API routes; Redis shares limits across instances.
-- BYOK keys are encrypted at rest with a server-side master key.
-- Provider keys are masked and never returned to the browser.
+- The AI provider credential is stored server-side and is never returned to the browser.
 - Admin access is enforced server-side through `ADMIN_EMAILS`.
 - User data is scoped to the authenticated user on every request.
 - File uploads are limited in size and type.
@@ -518,7 +499,7 @@ A single Always Free VM is not highly available. Treat it as an early-stage host
 ## Current limitations and roadmap
 
 - **Live Chat is browser-based voice.** It uses the Web Speech API and the existing interview engine. Native full-duplex Gemini Live or OpenAI Realtime audio is the next major module.
-- **Only Gemini and OpenAI are supported as BYOK providers.** Custom provider endpoints and base URLs are not implemented yet.
+- **AI is currently configured once at the platform level.** Users cannot bring their own provider keys in this temporary release.
 - **No background job queue yet.** Interview scoring and resume parsing run in the request path.
 - **No object storage yet.** Resumes are stored as extracted text; raw audio is not stored.
 - **No multi-region or high-availability deployment yet.** The current architecture is scale-ready but runs as a modular monolith.
@@ -550,6 +531,4 @@ Before opening a pull request:
 
 ---
 
-Built as a free, student-focused interview practice platform with BYOK inference and a production-oriented foundation.
-
-
+Built as a free, student-focused interview practice platform with a server-managed Gemini integration and a production-oriented foundation.

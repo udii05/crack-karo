@@ -24,11 +24,11 @@ export default function TermsPage() {
         provided as practice guidance. They are not a guarantee of employment or a
         substitute for professional advice.
       </p>
-      <h2 className="pt-4 text-base font-bold text-ink-900">Provider costs</h2>
+      <h2 className="pt-4 text-base font-bold text-ink-900">AI availability</h2>
       <p>
-        When you connect your own Gemini or OpenAI key, you are responsible for the
-        usage charges on that provider account. Crack Karo does not control provider
-        pricing or availability.
+        AI features depend on the platform's configured provider. Crack Karo does
+        not guarantee uninterrupted model availability, and AI-generated feedback
+        may vary between sessions.
       </p>
       <p>
         We may update the service or these terms as the product evolves. Continued

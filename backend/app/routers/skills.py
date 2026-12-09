@@ -1,10 +1,10 @@
-﻿from datetime import datetime, timezone
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from ..byok import get_user_provider
+from ..ai import get_provider
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import Skill, User
@@ -278,7 +278,7 @@ def recommendations(
     )
 
     try:
-        raw = get_user_provider(db, user).skill_recommendations(profile.name, context)
+        raw = get_provider().skill_recommendations(profile.name, context)
         normalized = _normalize_recommendations(raw, assessment, profile.name)
     except Exception:
         normalized = {
@@ -312,4 +312,3 @@ def assess(
     result = assess_role(profile, skills)
     result["skills"] = [RoleRequirementOut(**row) for row in result["skills"]]
     return RoleAssessmentOut(**result)
-

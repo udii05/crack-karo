@@ -1,9 +1,9 @@
-﻿from collections import Counter, defaultdict
+from collections import Counter, defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from ..byok import get_user_provider
+from ..ai import get_provider
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import (
@@ -151,7 +151,7 @@ def answer_question(
     user: User = Depends(get_current_user),
 ):
     question = _get_question(db, question_id)
-    result = get_user_provider(db, user).score_answer(
+    result = get_provider().score_answer(
         question.body, payload.answer, question.category
     )
 
@@ -254,4 +254,3 @@ def _get_question(db: Session, question_id: str) -> Question:
     if not question:
         raise HTTPException(status_code=404, detail="Question not found")
     return question
-

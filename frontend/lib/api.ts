@@ -26,21 +26,6 @@ export type TokenResponse = {
   user: User;
 };
 
-export type ProviderStatus = {
-  provider: string;
-  label: string;
-  models: string[];
-  capabilities: string[];
-  default_model: string;
-  configured: boolean;
-  key_hint: string;
-  model: string;
-};
-
-export type ProviderTestResult = {
-  ok: boolean;
-  message: string;
-};
 
 export type Question = {
   id: string;
@@ -377,19 +362,6 @@ export const api = {
       body: JSON.stringify({ full_name }),
     }),
   adminUsers: () => request<AdminUser[]>("/api/admin/users"),
-  providers: () => request<ProviderStatus[]>("/api/providers"),
-  saveProvider: (provider: string, api_key: string, model: string) =>
-    request<ProviderStatus>(`/api/providers/${provider}`, {
-      method: "PUT",
-      body: JSON.stringify({ api_key, model }),
-    }),
-  testProvider: (provider: string, api_key: string, model: string) =>
-    request<ProviderTestResult>(`/api/providers/${provider}/test`, {
-      method: "POST",
-      body: JSON.stringify({ api_key, model }),
-    }),
-  deleteProvider: (provider: string) =>
-    request<void>(`/api/providers/${provider}`, { method: "DELETE" }),
   uploadResume: async (file: File): Promise<ResumeUploadResult> => {
     const form = new FormData();
     form.append("file", file);

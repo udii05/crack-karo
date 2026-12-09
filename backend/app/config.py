@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     cookie_domain: str = ""
     access_token_cookie: str = "copilot_access"
     csrf_cookie: str = "copilot_csrf"
-    key_encryption_key: str = ""
     redis_url: str = ""
     sentry_dsn: str = ""
     rate_limit_per_minute: int = 120
@@ -31,6 +30,7 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
+        extra = "ignore"
 
 
 settings = Settings()

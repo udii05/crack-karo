@@ -1,9 +1,9 @@
-﻿from datetime import datetime, timezone
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from ..byok import get_user_provider
+from ..ai import get_provider
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import Interview, InterviewSession, Skill, Streak, User
@@ -37,7 +37,7 @@ def create_interview(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    provider = get_user_provider(db, user)
+    provider = get_provider()
     skills = _user_skills(db, user.id)
     questions = []
     for i in range(payload.question_count):
@@ -118,7 +118,7 @@ def submit_answer(
     if not next_session:
         raise HTTPException(status_code=400, detail="No more questions in this interview")
 
-    provider = get_user_provider(db, user)
+    provider = get_provider()
     result = provider.score_answer(next_session.question, payload.answer, interview.type)
 
     next_session.user_answer = payload.answer

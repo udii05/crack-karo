@@ -11,7 +11,6 @@ import {
   User,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import ProviderSettings from "@/components/settings/ProviderSettings";
 import {
   DEFAULT_PREFERENCES,
   Preferences,
@@ -49,10 +48,8 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <div className="ic-page-head">
         <h1>Settings</h1>
-        <p>Configure providers, models, tools, and integrations</p>
+        <p>Configure your practice defaults and account</p>
       </div>
-
-      <ProviderSettings />
 
       {message && (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
@@ -191,7 +188,8 @@ export default function SettingsPage() {
             <h2 className="text-sm font-bold text-ink-900">Privacy</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-500">
               Interview answers, scores, and resume text are stored in your workspace.
-              API keys stay on the backend and are never exposed to the browser.
+              AI provider credentials are configured server-side and are never exposed
+              to the browser.
             </p>
           </div>
         </div>

@@ -112,27 +112,6 @@ class QuestionStateOut(BaseModel):
 
 
 # ---------- Skills and role fit ----------
-class ProviderStatusOut(BaseModel):
-    provider: str
-    label: str
-    models: list[str]
-    capabilities: list[str]
-    default_model: str
-    configured: bool
-    key_hint: str
-    model: str
-
-
-class ProviderKeyIn(BaseModel):
-    api_key: str = Field(default="", max_length=500)
-    model: str = Field(default="", max_length=80)
-
-
-class ProviderTestOut(BaseModel):
-    ok: bool
-    message: str
-
-
 class SkillOut(BaseModel):
     id: str
     name: str

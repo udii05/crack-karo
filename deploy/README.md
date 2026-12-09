@@ -57,7 +57,6 @@ ENVIRONMENT=production
 DATABASE_URL=postgresql+psycopg2://USER:PASSWORD@HOST/DATABASE?sslmode=require
 
 SECRET_KEY=<long-random-value>
-KEY_ENCRYPTION_KEY=<long-random-value>
 
 COOKIE_SECURE=true
 COOKIE_SAMESITE=lax
@@ -67,7 +66,7 @@ FRONTEND_ORIGIN=https://crackkaro.duckdns.org
 REDIS_URL=redis://redis:6379/0
 ADMIN_EMAILS=your-admin-email@example.com
 
-GEMINI_API_KEY=
+GEMINI_API_KEY=<your-gemini-api-key>
 GEMINI_MODEL=gemini-3.5-flash
 SENTRY_DSN=
 ```
@@ -78,15 +77,13 @@ Important:
 - `COOKIE_DOMAIN` must stay empty. The frontend and API share a host, so a
   host-only cookie is correct.
 - `COOKIE_SECURE=true` requires HTTPS, which Caddy provides.
-- Keep `KEY_ENCRYPTION_KEY` stable and backed up. It decrypts saved BYOK keys.
+- `GEMINI_API_KEY` is the platform AI credential; it is never sent to the browser.
 
-Generate secrets with:
+Generate the secret with:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
-
-Run it twice, once for each key.
 
 ## 3. Deployment environment
 
@@ -197,8 +194,8 @@ Use this only while validating the product. It keeps the frontend on Vercel and
 the API on the Oracle VM, with Vercel proxying `/api/*` to the API so cookies
 remain first-party.
 
-Trade-off: Vercel can see proxied request bodies, including BYOK provider keys.
-Do not invite users to enter real provider keys in this temporary environment.
+Trade-off: Vercel can see proxied request bodies, including interview content and
+cookies. Do not use this temporary setup for sensitive production data.
 
 ### Vercel project
 
@@ -240,15 +237,15 @@ When you have `app.example.com` and `api.example.com`:
 4. Set `COOKIE_DOMAIN=.example.com` and keep `COOKIE_SAMESITE=lax`.
 5. Redeploy Vercel and restart the API.
 
-That removes Vercel from the BYOK request path.
+That removes Vercel from the API request path.
 
 ## Security notes
 
 - Keep ports `3000` and `8000` private; only Caddy exposes `80/443`.
 - Keep Cloudflare DNS-only unless you intentionally accept Cloudflare seeing
-  request bodies (including BYOK keys).
+  request bodies.
 - Caddy terminates TLS on the VM and does not log request bodies by default.
-- Do not log API keys in FastAPI, Caddy, Sentry, or any proxy.
-- Back up `SECRET_KEY`, `KEY_ENCRYPTION_KEY`, and the Postgres database.
+- Do not log the platform AI key in FastAPI, Caddy, Sentry, or any proxy.
+- Back up `SECRET_KEY` and the Postgres database.
 - A single VM is not highly available. Treat it as an early-stage host and keep
   reproducible backups.

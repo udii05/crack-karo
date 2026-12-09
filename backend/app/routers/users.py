@@ -1,11 +1,11 @@
-﻿import io
+import io
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from ..byok import get_user_provider
+from ..ai import get_provider
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import Resume, Skill, User
@@ -60,7 +60,7 @@ async def upload_resume(
     if not text.strip():
         raise HTTPException(status_code=400, detail="Could not read text from file")
 
-    provider = get_user_provider(db, user)
+    provider = get_provider()
     skills = [
         skill
         for skill in provider.extract_skills(text)
@@ -108,7 +108,7 @@ def analyze_job(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    provider = get_user_provider(db, user)
+    provider = get_provider()
     result = provider.analyze_job(payload.title, payload.description)
     return JobAnalysisOut(**result)
 
@@ -145,4 +145,3 @@ def _decode(raw: bytes) -> str:
         except UnicodeDecodeError:
             continue
     return raw.decode("utf-8", errors="ignore")
-

@@ -1,7 +1,7 @@
-﻿from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from ..byok import get_user_provider
+from ..ai import get_provider
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import User
@@ -21,10 +21,9 @@ def chat(
     history = "\n".join(
         f"{message.role}: {message.content}" for message in payload.history[-10:]
     )
-    reply = get_user_provider(db, user).coach_reply(
+    reply = get_provider().coach_reply(
         context=context,
         question=payload.message,
         history=history,
     )
     return CoachChatOut(reply=reply)
-

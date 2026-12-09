@@ -11,6 +11,5 @@ pypdf
 python-docx
 alembic
 psycopg2-binary
-cryptography
 redis
 sentry-sdk[fastapi]
