@@ -191,6 +191,57 @@ docker compose --env-file .env up -d --build
 
 The frontend is rebuilt and restarted by the same command.
 
+## Temporary Vercel validation deployment
+
+Use this only while validating the product. It keeps the frontend on Vercel and
+the API on the Oracle VM, with Vercel proxying `/api/*` to the API so cookies
+remain first-party.
+
+Trade-off: Vercel can see proxied request bodies, including BYOK provider keys.
+Do not invite users to enter real provider keys in this temporary environment.
+
+### Vercel project
+
+- Import `https://github.com/udii05/crack-karo`.
+- Set **Root Directory** to `frontend`.
+- Framework: Next.js.
+- Install command: `npm ci`.
+- Build command: `npm run build`.
+- Node version: 22.x.
+
+Environment variables:
+
+```env
+API_PROXY_TARGET=https://api.your-oracle-hostname.com
+NEXT_PUBLIC_API_BASE=
+```
+
+`API_PROXY_TARGET` is server-side only. Leave `NEXT_PUBLIC_API_BASE` empty so
+the browser uses the same-origin `/api` path.
+
+### Backend settings for Vercel
+
+```env
+COOKIE_SECURE=true
+COOKIE_SAMESITE=lax
+COOKIE_DOMAIN=
+FRONTEND_ORIGIN=https://your-project.vercel.app
+```
+
+Keep `COOKIE_DOMAIN` empty; do not set it to `.vercel.app`.
+
+### Switch to the final custom-domain setup later
+
+When you have `app.example.com` and `api.example.com`:
+
+1. Remove `API_PROXY_TARGET` from Vercel.
+2. Set `NEXT_PUBLIC_API_BASE=https://api.example.com`.
+3. Set `FRONTEND_ORIGIN=https://app.example.com`.
+4. Set `COOKIE_DOMAIN=.example.com` and keep `COOKIE_SAMESITE=lax`.
+5. Redeploy Vercel and restart the API.
+
+That removes Vercel from the BYOK request path.
+
 ## Security notes
 
 - Keep ports `3000` and `8000` private; only Caddy exposes `80/443`.
