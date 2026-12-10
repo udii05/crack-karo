@@ -7,7 +7,7 @@
 | **Backend** | Python 3.14 · FastAPI · SQLAlchemy · Pydantic · JWT (PyJWT) · Uvicorn |
 | **Database** | SQLite (dev, zero-config) — Postgres-swappable via `DATABASE_URL` |
 | **AI Provider** | Pluggable `ai/` — Gemini via `GEMINI_API_KEY`, OpenAI via `OPENAI_API_KEY`, or a mock fallback when no key is configured |
-| **Frontend** | Next.js 15 (App Router) · TypeScript · Tailwind CSS · fetch-based API client |
+| **Frontend** | Next.js 16 (App Router) · TypeScript · Tailwind CSS · fetch-based API client |
 | **Auth** | JWT bearer tokens, bcrypt-style password hashing (pbkdf2_hmac from stdlib) |
 
 ## Repository Layout

@@ -11,7 +11,7 @@ Crack Karo is a full-stack practice platform built around voice-first mock inter
 AI features run through a **server-managed Gemini key**. Users do not need to connect or manage an AI provider key in the app.
 
 [![CI](https://github.com/udii05/crack-karo/actions/workflows/ci.yml/badge.svg)](https://github.com/udii05/crack-karo/actions/workflows/ci.yml)
-![Next.js](https://img.shields.io/badge/Next.js-15.1-000000?logo=nextdotjs)
+![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?logo=nextdotjs)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-ready-4169E1?logo=postgresql)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker)

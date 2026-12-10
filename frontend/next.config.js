@@ -5,10 +5,6 @@ const nextConfig = {
   reactStrictMode: true,
   output: 'standalone',
   distDir: process.env.NEXT_DIST_DIR || '.next',
-  devIndicators: {
-    appIsrStatus: false,
-    buildActivity: false,
-  },
   async rewrites() {
     if (!apiProxyTarget) return [];
     return [

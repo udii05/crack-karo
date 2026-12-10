@@ -1,4 +1,4 @@
-﻿{
+{
   "compilerOptions": {
     "lib": [
       "dom",
@@ -14,8 +14,9 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "incremental": true,
+    "baseUrl": ".",
     "plugins": [
       {
         "name": "next"
@@ -38,4 +39,3 @@
     "node_modules"
   ]
 }
-
