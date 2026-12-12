@@ -458,6 +458,9 @@ The recommended zero-cost starting point is:
 
 See [`deploy/README.md`](deploy/README.md) for the full deployment and backup procedure.
 
+For a temporary backend on Render while the Oracle VM is being prepared, see
+[`deploy/RENDER.md`](deploy/RENDER.md).
+
 Production checklist:
 
 - `ENVIRONMENT=production`
