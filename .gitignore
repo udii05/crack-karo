@@ -8,6 +8,7 @@ backend/data/*.db
 backend/data/*.db-*
 backend/data/*.bak-*
 backend/.env
+backend/.env.production
 logs/
 **/__pycache__/
 .pytest_cache/
