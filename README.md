@@ -8,7 +8,9 @@
 
 Crack Karo is a full-stack practice platform built around voice-first mock interviews. It generates interview questions, transcribes spoken answers, scores them across multiple dimensions, tracks readiness over time, and turns the results into a personalised practice plan.
 
-AI features run through a **server-managed Gemini key**. Users do not need to connect or manage an AI provider key in the app.
+The current live deployment uses **Vercel** for the Next.js frontend, **Render** for the FastAPI backend, and **Neon PostgreSQL** for data. The browser calls `/api` on the Vercel domain, and Vercel proxies those requests to Render so authentication cookies stay first-party.
+
+AI features run through a **server-managed Gemini key**. Users never enter or manage an AI credential in the app.
 
 [![CI](https://github.com/udii05/crack-karo/actions/workflows/ci.yml/badge.svg)](https://github.com/udii05/crack-karo/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?logo=nextdotjs)
@@ -31,7 +33,7 @@ AI features run through a **server-managed Gemini key**. Users do not need to co
 - [Tech stack](#tech-stack)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
-- [AI provider configuration](#ai-provider-configuration)
+- [AI configuration](#ai-configuration)
 - [Database and migrations](#database-and-migrations)
 - [API overview](#api-overview)
 - [Project structure](#project-structure)
@@ -142,30 +144,21 @@ flowchart LR
         UI <--> Speech
     end
 
-    Edge["Cloudflare DNS-only<br/>(optional)"]
-    Frontend["Oracle VM + Caddy<br/>Next.js frontend"]
-    API["Oracle VM + Docker<br/>FastAPI<br/>REST, cookies, CSRF"]
-    DB[("PostgreSQL<br/>Neon / Supabase")]
-    Redis[("Redis<br/>shared rate limits")]
-    Providers["Server-managed Gemini<br/>platform AI credential"]
-    Gemini["Google Gemini"]
-    OpenAI["OpenAI"]
+    Frontend["Vercel<br/>Next.js frontend"]
+    Proxy["Vercel /api proxy<br/>same-origin cookies"]
+    API["Render<br/>FastAPI<br/>REST, cookies, CSRF"]
+    DB[("Neon PostgreSQL")]
+    Gemini["Google Gemini<br/>server-side key"]
     Observability["Sentry + structured logs"]
-    Backup[("Encrypted backups<br/>R2 / S3")]
-    Realtime["Planned realtime gateway<br/>Gemini Live / OpenAI Realtime"]
+    Backup[("Postgres backups<br/>future")]
 
-    UI --> Edge --> Frontend
-    Frontend --> API
+    UI --> Frontend
+    Frontend --> Proxy
+    Proxy --> API
     API --> DB
-    API --> Redis
-    API --> Providers
-    Providers --> Gemini
-    Providers --> OpenAI
+    API --> Gemini
     API --> Observability
-    DB --> Backup
-    API -. "next phase" .-> Realtime
-    Realtime -.-> Gemini
-    Realtime -.-> OpenAI
+    DB -.-> Backup
 ```
 
 ### Request flow
@@ -173,24 +166,29 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant F as Next.js
-    participant A as FastAPI
+    participant F as Next.js on Vercel
+    participant V as Vercel /api proxy
+    participant A as FastAPI on Render
     participant P as Gemini
-    participant D as PostgreSQL
+    participant D as Neon PostgreSQL
 
     U->>F: Start a mock interview
-    F->>A: POST /api/interviews (httpOnly cookie + CSRF)
+    F->>V: POST /api/interviews (httpOnly cookie + CSRF)
+    V->>A: Proxy request
     A->>P: Generate questions with server-side key
     P-->>A: Questions
     A->>D: Save interview and sessions
-    A-->>F: Interview detail
+    A-->>V: Interview detail
+    V-->>F: Interview detail
     F-->>U: Speak question with browser TTS
     U->>F: Spoken answer
-    F->>A: POST /api/interviews/{id}/answer
+    F->>V: POST /api/interviews/{id}/answer
+    V->>A: Proxy request
     A->>P: Score answer with server-side key
     P-->>A: Score and feedback
     A->>D: Save answer and evaluation
-    A-->>F: Updated interview
+    A-->>V: Updated interview
+    V-->>F: Updated interview
     F-->>U: Next question or final report
 ```
 
@@ -204,10 +202,10 @@ sequenceDiagram
 | Backend | FastAPI, SQLAlchemy 2, Pydantic 2, PyJWT |
 | Database | SQLite for local development, PostgreSQL for production |
 | Migrations | Alembic |
-| AI provider | Google Gemini via a server-managed provider gateway |
+| AI | Google Gemini via a server-side key |
 | Voice | Browser Web Speech API (Chrome / Edge) |
-| Caching and limits | Redis (optional locally, recommended in production) |
-| Deployment | Docker, Docker Compose, Caddy, Oracle Always Free, Neon/Supabase |
+| Caching and limits | In-process rate limits on the current single Render instance; Redis optional for scale |
+| Deployment | Vercel, Render, Neon PostgreSQL, Docker |
 | Observability | Sentry, structured request logs, health and readiness endpoints |
 | CI | GitHub Actions |
 
@@ -278,7 +276,7 @@ Open `http://localhost:3000`.
 
 Set `GEMINI_API_KEY` in `backend/.env`. The AI features use that server-side key for question generation, scoring, coaching, resume analysis, and job analysis.
 
-Users do not connect or manage provider keys in the app, and the browser never receives the AI credential. If no key is configured, the backend falls back to a deterministic mock provider for local development.
+Users do not manage AI credentials in the app, and the browser never receives the Gemini key. If no key is configured, the backend falls back to a deterministic mock provider for local development.
 
 ---
 
@@ -300,22 +298,20 @@ All backend settings live in `backend/.env` and are documented in `backend/.env.
 | `SENTRY_DSN` | empty | Optional error monitoring. |
 | `GEMINI_API_KEY` | empty | Server-managed Gemini key used for all AI features. |
 | `GEMINI_MODEL` | `gemini-3.5-flash` | Default Gemini model. |
-| `OPENAI_API_KEY` | empty | Optional server-managed OpenAI fallback. |
-| `OPENAI_MODEL` | `gpt-4o-mini` | Default OpenAI model. |
 
 `backend/.env` is ignored by Git. Never commit AI keys or database files.
 
 ---
 
-## AI provider configuration
+## AI configuration
 
 AI features are configured once by the workspace administrator:
 
-- Set `GEMINI_API_KEY` in `backend/.env`.
+- Set `GEMINI_API_KEY` in the backend environment.
 - The backend uses the server-side key for interview generation, scoring, coaching, resume analysis, and job analysis.
-- Users do not enter or store AI provider keys in their accounts.
-- The browser never receives the AI credential.
-- Provider failures return a controlled `502` response.
+- Users do not enter or store AI credentials in their accounts.
+- The browser never receives the Gemini key.
+- Gemini failures return a controlled `502` response.
 
 `GEMINI_MODEL` can be changed without touching application code. If no Gemini key is configured, the app falls back to the deterministic mock provider for local development.
 
@@ -393,7 +389,7 @@ All user data routes require authentication. Cookie-authenticated writes require
 crack-karo/
 |-- backend/
 |   |-- app/
-|   |   |-- ai/              # Gemini, OpenAI, mock providers
+|   |   |-- ai/              # Gemini and mock AI providers
 |   |   |-- routers/         # Auth, interviews, questions, skills, admin
 |   |   |-- services/        # Analytics and coach insights
 |   |   |-- models.py        # SQLAlchemy models
@@ -413,9 +409,11 @@ crack-karo/
 |   |-- docker-compose.yml
 |   |-- Caddyfile
 |   |-- backup.sh
+|   |-- RENDER.md
 |   `-- README.md
 |-- docs/
 |-- .github/workflows/ci.yml
+|-- render.yaml
 `-- README.md
 ```
 
@@ -450,40 +448,39 @@ The test suite covers cookie authentication, CSRF enforcement, Bearer-token comp
 
 ## Deployment
 
-The recommended zero-cost starting point is:
+The current live deployment is:
 
-- **Frontend and backend:** Oracle Always Free VM running Docker Compose
-- **Reverse proxy:** Caddy on the VM, serving the Next.js frontend and FastAPI on one HTTPS origin
-- **Database:** Neon or Supabase Postgres
-- **Cache:** Redis on the Oracle VM
-- **TLS / DNS:** Caddy with DuckDNS, or a custom domain; Cloudflare DNS-only if used
-- **Backups:** nightly `pg_dump` copied to R2 or S3
-- **AI inference:** server-managed Gemini key
+- **Frontend:** Vercel at `https://crack-karo.vercel.app`
+- **Backend:** Render free web service at `https://crack-karo-api.onrender.com`
+- **Database:** Neon PostgreSQL in AWS `us-east-2` (Ohio)
+- **API routing:** Vercel proxies `/api/*` to Render for first-party cookies
+- **AI:** server-managed Gemini key stored only in Render
+- **Cache:** in-process rate limits; Redis is not used on the current single instance
 
-See [`deploy/README.md`](deploy/README.md) for the full deployment and backup procedure.
+The Render free service sleeps after inactivity, so the first request can be slow.
+It is suitable for testing, not for a public production launch.
 
-For a temporary backend on Render while the Oracle VM is being prepared, see
-[`deploy/RENDER.md`](deploy/RENDER.md).
+See [`deploy/RENDER.md`](deploy/RENDER.md) for the current Render setup.
 
-Production checklist:
+The Oracle Always Free path remains the planned stable backend host. See
+[`deploy/README.md`](deploy/README.md) for the full Oracle/Caddy/Redis procedure.
+
+Current production checklist:
 
 - `ENVIRONMENT=production`
-- Postgres `DATABASE_URL`
+- Neon Postgres `DATABASE_URL`
 - `COOKIE_SECURE=true`
 - `COOKIE_SAMESITE=lax`
-- `COOKIE_DOMAIN` empty for the shared origin
+- `COOKIE_DOMAIN` empty for the shared Vercel origin
 - stable `SECRET_KEY`
-- `GEMINI_API_KEY` configured
-- `REDIS_URL` configured
-- `SENTRY_DSN` configured
+- `GEMINI_API_KEY` configured on Render
 - migrations applied
-- Caddy terminates TLS on the VM
-- Cloudflare, if used, is DNS-only
-- backups copied off the server
-- restore tested
-- Oracle security list restricted to 22, 80, and 443
+- `API_PROXY_TARGET` set in Vercel
+- auth tested after a Render cold start
+- Sentry optional
 
-A single Always Free VM is not highly available. Treat it as an early-stage host and keep deployment reproducible so it can be replaced quickly.
+When migrating to Oracle later, add the Caddy/Cloudflare/Oracle checklist from
+`deploy/README.md`.
 
 ---
 
@@ -492,7 +489,7 @@ A single Always Free VM is not highly available. Treat it as an early-stage host
 - Passwords are hashed; password hashes are never returned.
 - Auth uses httpOnly, Secure, SameSite cookies in production.
 - CSRF protection is enforced for cookie-authenticated writes.
-- Rate limits protect auth and API routes; Redis shares limits across instances.
+- Rate limits protect auth and API routes; Redis can share limits if the backend is scaled beyond one instance.
 - The AI provider credential is stored server-side and is never returned to the browser.
 - Admin access is enforced server-side through `ADMIN_EMAILS`.
 - User data is scoped to the authenticated user on every request.
@@ -506,7 +503,7 @@ A single Always Free VM is not highly available. Treat it as an early-stage host
 ## Current limitations and roadmap
 
 - **Live Chat is browser-based voice.** It uses the Web Speech API and the existing interview engine. Native full-duplex Gemini Live or OpenAI Realtime audio is the next major module.
-- **AI is currently configured once at the platform level.** Users cannot bring their own provider keys in this temporary release.
+- **AI is configured once at the platform level.** Users do not manage AI credentials, and the current Render deployment does not include Redis or background workers.
 - **No background job queue yet.** Interview scoring and resume parsing run in the request path.
 - **No object storage yet.** Resumes are stored as extracted text; raw audio is not stored.
 - **No multi-region or high-availability deployment yet.** The current architecture is scale-ready but runs as a modular monolith.
@@ -515,7 +512,7 @@ A single Always Free VM is not highly available. Treat it as an early-stage host
 
 Planned next steps:
 
-1. Native Gemini Live / OpenAI Realtime gateway with barge-in.
+1. Native Gemini Live gateway with barge-in.
 2. Queue workers for long AI and parsing jobs.
 3. Object storage with retention controls.
 4. Load tests and multi-instance API deployment.
