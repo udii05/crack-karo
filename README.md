@@ -17,6 +17,10 @@ AI features run through a **server-managed Gemini key**. Users do not need to co
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker)
 ![Gemini](https://img.shields.io/badge/AI-Gemini-3978e8)
 
+<p align="center">
+  <a href="https://crack-karo.vercel.app"><strong>Live app: https://crack-karo.vercel.app</strong></a>
+</p>
+
 ---
 
 ## Table of contents
