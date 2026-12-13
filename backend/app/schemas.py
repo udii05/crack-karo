@@ -223,6 +223,67 @@ class AnswerRequest(BaseModel):
     answer: str = Field(min_length=1)
 
 
+# ---------- Project Corner ----------
+class ProjectCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+    details: str = Field(min_length=20, max_length=50000)
+
+
+class ProjectUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    details: Optional[str] = Field(default=None, min_length=20, max_length=50000)
+
+
+class ProjectMessageOut(BaseModel):
+    id: str
+    role: str
+    content: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class ProjectSessionOut(BaseModel):
+    id: str
+    project_id: str
+    status: str
+    started_at: datetime
+    ended_at: Optional[datetime]
+    messages: list[ProjectMessageOut] = []
+
+    model_config = {"from_attributes": True}
+
+
+class ProjectSessionSummaryOut(BaseModel):
+    id: str
+    status: str
+    started_at: datetime
+    ended_at: Optional[datetime]
+    message_count: int
+
+
+class ProjectOut(BaseModel):
+    id: str
+    title: str
+    details: str
+    created_at: datetime
+    updated_at: datetime
+    session_count: int = 0
+    last_practiced_at: Optional[datetime] = None
+
+    model_config = {"from_attributes": True}
+
+
+class ProjectAnswerRequest(BaseModel):
+    answer: str = Field(min_length=1, max_length=20000)
+
+
+class ProjectExtractOut(BaseModel):
+    text: str
+    filename: str
+    word_count: int
+
+
 # ---------- Copilot ----------
 class CopilotRequest(BaseModel):
     context: str = ""

@@ -80,6 +80,15 @@ The app includes both a structured **Mock Interview** flow and a hands-free **Li
 - Chrome and Edge are supported.
 - No raw audio is stored by default.
 
+### Project Corner
+
+- Save one project at a time with pasted details or a PDF/DOCX/TXT/Markdown upload.
+- The AI reads the saved project and asks only project-specific questions.
+- Follow-ups probe architecture, decisions, trade-offs, testing, security, metrics, team role, demo flow, failures, and improvements.
+- Sessions continue until you end them; there is no fixed question count.
+- Projects can be edited, and the next session reads the updated details.
+- Project practice sessions and transcripts are saved for later reference.
+
 ### Dashboard and analytics
 
 - Readiness score based on interview volume, score quality, streak, and skill coverage.
@@ -364,6 +373,17 @@ All user data routes require authentication. Cookie-authenticated writes require
 | `GET` | `/api/interviews/{id}` | Interview detail and report |
 | `POST` | `/api/interviews/{id}/answer` | Submit and score an answer |
 | `POST` | `/api/interviews/{id}/complete` | Complete a session |
+| `GET` | `/api/projects` | Saved projects |
+| `POST` | `/api/projects` | Create a project |
+| `POST` | `/api/projects/extract` | Extract project text from PDF/DOCX/TXT |
+| `GET` | `/api/projects/{id}` | Project details |
+| `PATCH` | `/api/projects/{id}` | Update project details |
+| `DELETE` | `/api/projects/{id}` | Delete a project and its sessions |
+| `POST` | `/api/projects/{id}/sessions` | Start a project practice session |
+| `GET` | `/api/projects/{id}/sessions` | Saved project sessions |
+| `GET` | `/api/projects/sessions/{id}` | Session transcript |
+| `POST` | `/api/projects/sessions/{id}/answer` | Answer and get the next project question |
+| `POST` | `/api/projects/sessions/{id}/end` | End and save a project session |
 | `GET` | `/api/dashboard` | Dashboard overview |
 | `GET` | `/api/dashboard/performance` | Score trend and type breakdown |
 | `GET` | `/api/dashboard/skills` | Skill dimensions and resume skills |
@@ -390,8 +410,9 @@ crack-karo/
 |-- backend/
 |   |-- app/
 |   |   |-- ai/              # Gemini and mock AI providers
-|   |   |-- routers/         # Auth, interviews, questions, skills, admin
+|   |   |-- routers/         # Auth, interviews, projects, questions, skills, admin
 |   |   |-- services/        # Analytics and coach insights
+|   |   |-- documents.py     # PDF/DOCX/text extraction
 |   |   |-- models.py        # SQLAlchemy models
 |   |   |-- schemas.py       # Pydantic contracts
 |   |   `-- main.py          # FastAPI application
@@ -442,7 +463,7 @@ Deployment configuration:
 docker compose -f deploy/docker-compose.yml config --quiet
 ```
 
-The test suite covers cookie authentication, CSRF enforcement, Bearer-token compatibility, health, and readiness.
+The test suite covers cookie authentication, CSRF enforcement, Bearer-token compatibility, Project Corner CRUD, project practice sessions, health, and readiness.
 
 ---
 

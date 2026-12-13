@@ -71,6 +71,19 @@ class MockProvider:
         hint = HINTS.get(category, HINTS["behavioral"])
         return {"body": body, "hint": hint}
 
+    def project_question(
+        self, project_title: str, project_details: str, history: str = ""
+    ) -> str:
+        self._question_counter += 1
+        questions = [
+            f"Walk me through the architecture of {project_title} and the main components you built.",
+            f"What was the hardest technical decision in {project_title}, and what trade-offs did you make?",
+            f"Which part of {project_title} are you least confident about, and how would you improve it?",
+            f"How did you test {project_title}, and what failure modes did you account for?",
+            f"If you had to scale {project_title} to ten times the users, what would break first?",
+        ]
+        return questions[(self._question_counter - 1) % len(questions)]
+
     def score_answer(self, question: str, answer: str, category: str) -> dict:
         """
         Score an answer based on content quality, not just length.

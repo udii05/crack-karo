@@ -26,6 +26,38 @@ export type TokenResponse = {
   user: User;
 };
 
+export type Project = {
+  id: string;
+  title: string;
+  details: string;
+  created_at: string;
+  updated_at: string;
+  session_count: number;
+  last_practiced_at: string | null;
+};
+
+export type ProjectMessage = {
+  id: string;
+  role: "assistant" | "user" | string;
+  content: string;
+  created_at: string;
+};
+
+export type ProjectSession = {
+  id: string;
+  project_id: string;
+  status: "active" | "ended" | string;
+  started_at: string;
+  ended_at: string | null;
+  messages: ProjectMessage[];
+};
+
+export type ProjectExtractResult = {
+  text: string;
+  filename: string;
+  word_count: number;
+};
+
 
 export type Question = {
   id: string;
@@ -362,6 +394,50 @@ export const api = {
       body: JSON.stringify({ full_name }),
     }),
   adminUsers: () => request<AdminUser[]>("/api/admin/users"),
+  listProjects: () => request<Project[]>("/api/projects"),
+  createProject: (title: string, details: string) =>
+    request<Project>("/api/projects", {
+      method: "POST",
+      body: JSON.stringify({ title, details }),
+    }),
+  getProject: (id: string) => request<Project>(`/api/projects/${id}`),
+  updateProject: (id: string, title: string, details: string) =>
+    request<Project>(`/api/projects/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ title, details }),
+    }),
+  deleteProject: (id: string) =>
+    request<void>(`/api/projects/${id}`, { method: "DELETE" }),
+  extractProjectDocument: async (file: File): Promise<ProjectExtractResult> => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch(`${API_BASE}/api/projects/extract`, {
+      method: "POST",
+      headers: { ...csrfHeaders("POST") },
+      body: form,
+      credentials: "include",
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || "Could not read that file");
+    }
+    return res.json();
+  },
+  startProjectSession: (projectId: string) =>
+    request<ProjectSession>(`/api/projects/${projectId}/sessions`, {
+      method: "POST",
+    }),
+  getProjectSession: (sessionId: string) =>
+    request<ProjectSession>(`/api/projects/sessions/${sessionId}`),
+  answerProjectSession: (sessionId: string, answer: string) =>
+    request<ProjectSession>(`/api/projects/sessions/${sessionId}/answer`, {
+      method: "POST",
+      body: JSON.stringify({ answer }),
+    }),
+  endProjectSession: (sessionId: string) =>
+    request<ProjectSession>(`/api/projects/sessions/${sessionId}/end`, {
+      method: "POST",
+    }),
   uploadResume: async (file: File): Promise<ResumeUploadResult> => {
     const form = new FormData();
     form.append("file", file);

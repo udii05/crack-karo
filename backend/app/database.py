@@ -60,6 +60,18 @@ def _run_lightweight_migrations() -> None:
                 "INTEGER NOT NULL DEFAULT 0"
             )
 
+        project_message_columns = [
+            row[1]
+            for row in connection.exec_driver_sql(
+                "PRAGMA table_info(project_practice_messages)"
+            )
+        ]
+        if project_message_columns and "sequence" not in project_message_columns:
+            connection.exec_driver_sql(
+                "ALTER TABLE project_practice_messages ADD COLUMN "
+                "sequence INTEGER NOT NULL DEFAULT 0"
+            )
+
         skill_columns = [
             row[1]
             for row in connection.exec_driver_sql("PRAGMA table_info(skills)")

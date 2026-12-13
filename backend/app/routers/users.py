@@ -1,6 +1,3 @@
-import io
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -8,6 +5,7 @@ from sqlalchemy.orm import Session
 from ..ai import get_provider
 from ..database import get_db
 from ..deps import get_current_user
+from ..documents import extract_text
 from ..models import Resume, Skill, User
 from ..schemas import (
     JobAnalysisOut,
@@ -56,7 +54,10 @@ async def upload_resume(
     if len(raw) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File too large (max 5 MB)")
 
-    text = _extract_text(raw, file.filename or "resume")
+    try:
+        text = extract_text(raw, file.filename or "resume")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not text.strip():
         raise HTTPException(status_code=400, detail="Could not read text from file")
 
@@ -111,37 +112,3 @@ def analyze_job(
     provider = get_provider()
     result = provider.analyze_job(payload.title, payload.description)
     return JobAnalysisOut(**result)
-
-
-def _extract_text(raw: bytes, filename: str) -> str:
-    suffix = Path(filename).suffix.lower()
-    if suffix == ".pdf":
-        try:
-            from pypdf import PdfReader
-
-            reader = PdfReader(io.BytesIO(raw))
-            return "\n".join(page.extract_text() or "" for page in reader.pages)
-        except Exception as exc:
-            raise HTTPException(
-                status_code=400, detail="Could not read this PDF. Try a text-based PDF."
-            ) from exc
-    if suffix == ".docx":
-        try:
-            from docx import Document
-
-            document = Document(io.BytesIO(raw))
-            return "\n".join(paragraph.text for paragraph in document.paragraphs)
-        except Exception as exc:
-            raise HTTPException(
-                status_code=400, detail="Could not read this DOCX file."
-            ) from exc
-    return _decode(raw)
-
-
-def _decode(raw: bytes) -> str:
-    for enc in ("utf-8", "latin-1"):
-        try:
-            return raw.decode(enc)
-        except UnicodeDecodeError:
-            continue
-    return raw.decode("utf-8", errors="ignore")

@@ -24,6 +24,10 @@ class AIProvider(Protocol):
 
     def skill_recommendations(self, role: str, context: str) -> dict: ...
 
+    def project_question(
+        self, project_title: str, project_details: str, history: str = ""
+    ) -> str: ...
+
 
 _provider: AIProvider | None = None
 
